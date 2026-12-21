@@ -18,6 +18,8 @@ app.use("/api/auth", authRouter);
 app.use("/api/feedback", feedbackRouter);
 app.use(errorMiddleware);
 
-app.listen(env.PORT, () => {
-  console.log(`Backend listening on port ${env.PORT}`);
-});
+if (process.env.NODE_ENV !== "test") {
+  app.listen(env.PORT, () => {
+    console.log(`Backend listening on port ${env.PORT}`);
+  });
+}
