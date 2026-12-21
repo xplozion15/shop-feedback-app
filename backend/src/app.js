@@ -3,7 +3,8 @@ import express from "express";
 
 import { env } from "./config/env.js";
 import { authRouter } from "./features/auth/auth.routes.js";
-import { feedbackRouter } from "./features/feedback/feedback.routes.js";
+import { customerRouter } from "./features/customer/customer.routes.js";
+import { feedbackRouter, questionRouter } from "./features/feedback/feedback.routes.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
 export const app = express();
@@ -15,7 +16,9 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/auth", authRouter);
-app.use("/api/feedback", feedbackRouter);
+app.use("/api/customers", customerRouter);
+app.use("/api/questions", questionRouter);
+app.use("/api/feedback-submissions", feedbackRouter);
 app.use(errorMiddleware);
 
 if (process.env.NODE_ENV !== "test") {
