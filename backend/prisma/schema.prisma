@@ -6,3 +6,92 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum QuestionType {
+  MCQ
+  RATING
+  TEXT
+}
+
+model Employee {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("employees")
+}
+
+model Customer {
+  id           String              @id @default(uuid()) @db.Uuid
+  name         String
+  phone        String              @unique
+  email        String
+  checkInAt    DateTime            @default(now()) @map("check_in_at")
+  checkOutAt   DateTime?           @map("check_out_at")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  submission   FeedbackSubmission?
+
+  @@index([checkInAt])
+  @@map("customers")
+}
+
+model Question {
+  id        String           @id @default(uuid()) @db.Uuid
+  text      String
+  type      QuestionType
+  order     Int              @unique
+  required  Boolean          @default(true)
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+  options   QuestionOption[]
+  answers   Answer[]
+
+  @@map("questions")
+}
+
+model QuestionOption {
+  id         String   @id @default(uuid()) @db.Uuid
+  questionId String   @map("question_id") @db.Uuid
+  text       String
+  order      Int
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers    Answer[] @relation("SelectedOption")
+
+  @@unique([questionId, order])
+  @@map("question_options")
+}
+
+model FeedbackSubmission {
+  id          String   @id @default(uuid()) @db.Uuid
+  customerId  String   @unique @map("customer_id") @db.Uuid
+  submittedAt DateTime @default(now()) @map("submitted_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  customer    Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  answers     Answer[]
+
+  @@index([submittedAt])
+  @@map("feedback_submissions")
+}
+
+model Answer {
+  id               String             @id @default(uuid()) @db.Uuid
+  submissionId     String             @map("submission_id") @db.Uuid
+  questionId       String             @map("question_id") @db.Uuid
+  selectedOptionId String?            @map("selected_option_id") @db.Uuid
+  rating           Int?               @db.SmallInt
+  text             String?
+  createdAt        DateTime           @default(now()) @map("created_at")
+  updatedAt        DateTime           @updatedAt @map("updated_at")
+  submission       FeedbackSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  question         Question           @relation(fields: [questionId], references: [id], onDelete: Restrict)
+  selectedOption   QuestionOption?    @relation("SelectedOption", fields: [selectedOptionId], references: [id], onDelete: Restrict)
+
+  @@unique([submissionId, questionId])
+  @@index([questionId, rating])
+  @@map("answers")
+}

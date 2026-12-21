@@ -1,1 +1,0 @@
-always write conventional commits. here is a link for reference https://www.conventionalcommits.org/en/v1.0.0/
