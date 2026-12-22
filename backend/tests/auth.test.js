@@ -131,7 +131,7 @@ describe("authentication", () => {
     it("returns 400 for an invalid login payload", async () => {
       const response = await request(app).post("/api/auth/login").send({
         email: "not-an-email",
-        password: "short",
+        password: "",
       });
 
       expect(response.status).toBe(400);

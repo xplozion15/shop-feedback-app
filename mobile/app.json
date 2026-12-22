@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Shop Feedback App",
+    "slug": "shop-feedback-app",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.shopfeedback.app"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ]
+  }
+}

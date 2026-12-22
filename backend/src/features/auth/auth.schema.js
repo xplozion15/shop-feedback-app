@@ -6,4 +6,7 @@ export const registerSchema = z.object({
   password: z.string().min(8).regex(/[a-zA-Z]/).regex(/\d/),
 });
 
-export const loginSchema = registerSchema.pick({ email: true, password: true });
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().email(),
+  password: z.string().min(1),
+});
