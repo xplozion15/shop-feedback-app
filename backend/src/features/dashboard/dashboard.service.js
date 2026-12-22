@@ -37,36 +37,35 @@ export async function getDashboardSummary() {
   };
 }
 
-export async function getRatedCustomers({ rating, sort, page, limit }) {
-  const answerFilter = {
-    question: { is: { type: "RATING" } },
-    rating,
+export async function getRatedCustomers({ rating, status, sort, page, limit }) {
+  const answerFilter = { question: { is: { type: "RATING" } }, ...(rating ? { rating } : {}) };
+  const where = {
+    ...(status === "submitted" ? { checkOutAt: { not: null } } : status === "pending" ? { checkOutAt: null } : {}),
+    ...(rating ? { submission: { is: { answers: { some: answerFilter } } } } : {}),
   };
-  const where = { answers: { some: answerFilter } };
   const orderDirection = sort === "newest" ? "desc" : "asc";
 
   const [total, submissions] = await prisma.$transaction([
-    prisma.feedbackSubmission.count({ where }),
-    prisma.feedbackSubmission.findMany({
+    prisma.customer.count({ where }),
+    prisma.customer.findMany({
       where,
       select: {
-        submittedAt: true,
-        customer: {
+        id: true,
+        name: true,
+        phone: true,
+        email: true,
+        checkInAt: true,
+        checkOutAt: true,
+        submission: {
           select: {
-            id: true,
-            name: true,
-            phone: true,
-            email: true,
-            checkInAt: true,
-            checkOutAt: true,
+            answers: {
+              where: { question: { is: { type: "RATING" } } },
+              select: { rating: true },
+            },
           },
         },
-        answers: {
-          where: answerFilter,
-          select: { rating: true },
-        },
       },
-      orderBy: { submittedAt: orderDirection },
+      orderBy: { checkOutAt: { sort: orderDirection, nulls: "last" } },
       skip: (page - 1) * limit,
       take: limit,
     }),
@@ -74,9 +73,9 @@ export async function getRatedCustomers({ rating, sort, page, limit }) {
 
   return {
     customers: submissions.map((submission) => ({
-      ...submission.customer,
-      rating: submission.answers[0].rating,
-      submittedAt: submission.submittedAt,
+      ...submission,
+      rating: submission.submission?.answers[0]?.rating ?? null,
+      submission: undefined,
     })),
     pagination: {
       page,

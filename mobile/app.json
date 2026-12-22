@@ -2,6 +2,7 @@
   "expo": {
     "name": "Shop Feedback App",
     "slug": "shop-feedback-app",
+    "scheme": "shopfeedback",
     "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",

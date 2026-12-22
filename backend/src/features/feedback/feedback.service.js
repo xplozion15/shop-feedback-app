@@ -84,7 +84,6 @@ export async function createFeedbackSubmission({ customerId, answers }) {
         select: {
           id: true,
           customerId: true,
-          submittedAt: true,
         },
       });
 

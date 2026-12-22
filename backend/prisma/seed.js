@@ -22,6 +22,30 @@ async function main() {
       await tx.question.create({ data: { text, type: "MCQ", order: index + 1, options: { create: options.map((option, optionIndex) => ({ text: option, order: optionIndex + 1 })) } } });
     }
     await tx.question.create({ data: { text: "How was your overall rating?", type: "RATING", order: 6 } });
+
+    const questions = await tx.question.findMany({ include: { options: { orderBy: { order: "asc" } } }, orderBy: { order: "asc" } });
+    const now = Date.now();
+    for (let index = 0; index < 100; index += 1) {
+      const completed = index < 78;
+      const checkOutAt = completed ? new Date(now - index * 86_400_000) : null;
+      const customer = await tx.customer.create({
+        data: {
+          name: `Customer ${String(index + 1).padStart(2, "0")}`,
+          phone: `900000${String(index + 1000).slice(-4)}`,
+          email: `customer${index + 1}@example.com`,
+          checkInAt: new Date(now - index * 86_400_000 - 300_000),
+          checkOutAt,
+        },
+      });
+      if (completed) {
+        await tx.feedbackSubmission.create({
+          data: {
+            customerId: customer.id,
+            answers: { create: questions.map((question, questionIndex) => question.type === "RATING" ? { questionId: question.id, rating: (index % 5) + 1 } : { questionId: question.id, selectedOptionId: question.options[(index + questionIndex) % question.options.length].id }) },
+          },
+        });
+      }
+    }
   });
 }
 
