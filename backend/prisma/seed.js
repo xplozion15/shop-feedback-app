@@ -121,7 +121,7 @@ async function main() {
         });
       }
     }
-  });
+  }, { maxWait: 15_000, timeout: 180_000 });
 }
 
 main()
