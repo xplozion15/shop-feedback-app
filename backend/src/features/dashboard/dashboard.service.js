@@ -5,7 +5,7 @@ const ratingAnswerFilter = {
   rating: { not: null },
 };
 
-export async function getDashboardSummary() {
+async function getDashboardSummary() {
   const [totalCustomers, completedFeedback, ratingAggregate, ratingGroups] =
     await prisma.$transaction([
       prisma.customer.count(),
@@ -38,7 +38,7 @@ export async function getDashboardSummary() {
   };
 }
 
-export async function getRatedCustomers({ rating, status, sort, page, limit }) {
+async function getRatedCustomers({ rating, status, sort, page, limit }) {
   const answerFilter = {
     question: { is: { type: "RATING" } },
     ...(rating ? { rating } : {}),
@@ -49,7 +49,9 @@ export async function getRatedCustomers({ rating, status, sort, page, limit }) {
       : status === "pending"
         ? { checkOutAt: null }
         : {}),
-    ...(rating ? { submission: { is: { answers: { some: answerFilter } } } } : {}),
+    ...(rating
+      ? { submission: { is: { answers: { some: answerFilter } } } }
+      : {}),
   };
   const orderDirection = sort === "newest" ? "desc" : "asc";
 
@@ -93,3 +95,5 @@ export async function getRatedCustomers({ rating, status, sort, page, limit }) {
     },
   };
 }
+
+export { getDashboardSummary, getRatedCustomers };

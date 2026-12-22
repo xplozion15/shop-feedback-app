@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 
 import { env } from "../config/env.js";
 
-export function authMiddleware(req, res, next) {
+function authMiddleware(req, res, next) {
   const authorization = req.headers.authorization;
 
   if (!authorization?.startsWith("Bearer ")) {
@@ -32,3 +32,5 @@ export function authMiddleware(req, res, next) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 }
+
+export { authMiddleware };

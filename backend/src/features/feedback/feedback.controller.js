@@ -1,16 +1,17 @@
 import { createFeedbackSchema } from "./feedback.schema.js";
 import { createFeedbackSubmission, getQuestions } from "./feedback.service.js";
+import { validationMessage } from "../../utils/validation.js";
 
-export async function listQuestions(req, res) {
+async function listQuestions(req, res) {
   const questions = await getQuestions();
   return res.json({ questions });
 }
 
-export async function createFeedback(req, res) {
+async function createFeedback(req, res) {
   const result = createFeedbackSchema.safeParse(req.body);
 
   if (!result.success) {
-    return res.status(400).json({ message: "Invalid request" });
+    return res.status(400).json({ message: validationMessage(result) });
   }
 
   const submissionResult = await createFeedbackSubmission(result.data);
@@ -29,3 +30,5 @@ export async function createFeedback(req, res) {
 
   return res.status(201).json({ submission: submissionResult.submission });
 }
+
+export { createFeedback, listQuestions };

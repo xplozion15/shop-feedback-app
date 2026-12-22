@@ -16,7 +16,7 @@ function signToken(employeeId) {
   });
 }
 
-export async function registerUser({ name, email, password }) {
+async function registerUser({ name, email, password }) {
   const existingEmployee = await prisma.employee.findUnique({
     where: { email },
     select: { id: true },
@@ -44,7 +44,7 @@ export async function registerUser({ name, email, password }) {
   }
 }
 
-export async function loginUser({ email, password }) {
+async function loginUser({ email, password }) {
   const employee = await prisma.employee.findUnique({
     where: { email },
   });
@@ -63,9 +63,11 @@ export async function loginUser({ email, password }) {
   };
 }
 
-export async function getEmployeeById(employeeId) {
+async function getEmployeeById(employeeId) {
   return prisma.employee.findUnique({
     where: { id: employeeId },
     select: employeeSelect,
   });
 }
+
+export { getEmployeeById, loginUser, registerUser };

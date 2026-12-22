@@ -1,6 +1,6 @@
 import { prisma } from "../../../lib/prisma.js";
 
-export async function getQuestions() {
+async function getQuestions() {
   return prisma.question.findMany({
     select: {
       id: true,
@@ -17,7 +17,9 @@ export async function getQuestions() {
 }
 
 function submissionIsValid({ questions, answers }) {
-  const questionsById = new Map(questions.map((question) => [question.id, question]));
+  const questionsById = new Map(
+    questions.map((question) => [question.id, question]),
+  );
 
   if (questionsById.size !== answers.length) {
     return false;
@@ -31,18 +33,24 @@ function submissionIsValid({ questions, answers }) {
     }
 
     if (question.type === "MCQ") {
-      return question.options.some((option) => option.id === answer.selectedOptionId);
+      return question.options.some(
+        (option) => option.id === answer.selectedOptionId,
+      );
     }
 
     if (question.type === "RATING") {
-      return typeof answer.rating === "number" && answer.rating >= 1 && answer.rating <= 5;
+      return (
+        typeof answer.rating === "number" &&
+        answer.rating >= 1 &&
+        answer.rating <= 5
+      );
     }
 
     return typeof answer.text === "string" && answer.text.trim().length > 0;
   });
 }
 
-export async function createFeedbackSubmission({ customerId, answers }) {
+async function createFeedbackSubmission({ customerId, answers }) {
   try {
     return await prisma.$transaction(async (transaction) => {
       const customer = await transaction.customer.findUnique({
@@ -102,3 +110,5 @@ export async function createFeedbackSubmission({ customerId, answers }) {
     throw error;
   }
 }
+
+export { createFeedbackSubmission, getQuestions };

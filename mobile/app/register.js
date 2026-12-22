@@ -1,1 +1,1 @@
-export { default } from '../src/pages/RegisterPage';
+export { default } from "../src/pages/RegisterPage";

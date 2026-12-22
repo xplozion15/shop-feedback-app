@@ -1,9 +1,9 @@
-import { Pressable, Text, View } from 'react-native';
-import { Tabs } from 'expo-router';
-import { ClipboardList, House, LogOut, Users } from 'lucide-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, Text, View } from "react-native";
+import { Tabs } from "expo-router";
+import { ClipboardList, House, LogOut, Users } from "lucide-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { useAuth } from '../../src/context/AuthContext';
+import { useAuth } from "../../context/AuthContext";
 
 function LogoutButton({ top }) {
   const { signOut } = useAuth();
@@ -29,16 +29,45 @@ export default function TabsLayout() {
     <View className="flex-1">
       <Tabs
         screenOptions={{
-          tabBarActiveTintColor: '#0284c7',
-          tabBarInactiveTintColor: '#64748b',
-          tabBarStyle: { height: 64, paddingTop: 6, paddingBottom: 7, borderTopColor: '#e2e8f0' },
-          tabBarLabelStyle: { fontSize: 11, fontWeight: '600' },
+          tabBarActiveTintColor: "#0284c7",
+          tabBarInactiveTintColor: "#64748b",
+          tabBarStyle: {
+            height: 64,
+            paddingTop: 6,
+            paddingBottom: 7,
+            borderTopColor: "#e2e8f0",
+          },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: "600" },
           headerShown: false,
         }}
       >
-        <Tabs.Screen name="index" options={{ tabBarLabel: 'Home', tabBarIcon: ({ color, size }) => <House size={size} color={color} /> }} />
-        <Tabs.Screen name="feedback" options={{ tabBarLabel: 'Feedback', tabBarIcon: ({ color, size }) => <ClipboardList size={size} color={color} /> }} />
-        <Tabs.Screen name="customers" options={{ tabBarLabel: 'Customers', tabBarIcon: ({ color, size }) => <Users size={size} color={color} /> }} />
+        <Tabs.Screen
+          name="index"
+          options={{
+            tabBarLabel: "Home",
+            tabBarIcon: ({ color, size }) => (
+              <House size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="feedback"
+          options={{
+            tabBarLabel: "Feedback",
+            tabBarIcon: ({ color, size }) => (
+              <ClipboardList size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="customers"
+          options={{
+            tabBarLabel: "Customers",
+            tabBarIcon: ({ color, size }) => (
+              <Users size={size} color={color} />
+            ),
+          }}
+        />
       </Tabs>
       <LogoutButton top={insets.top + 8} />
     </View>

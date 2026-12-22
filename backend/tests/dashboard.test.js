@@ -139,7 +139,12 @@ describe("dashboard", () => {
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
-    expect(response.body.pagination).toEqual({ page: 1, limit: 1, total: 2, totalPages: 2 });
+    expect(response.body.pagination).toEqual({
+      page: 1,
+      limit: 1,
+      total: 2,
+      totalPages: 2,
+    });
     expect(response.body.customers).toEqual([
       expect.objectContaining({
         name: "Newer Five Star",
@@ -185,16 +190,28 @@ describe("dashboard", () => {
       checkOutAt: new Date("2026-01-03T10:00:00.000Z"),
     });
     await prisma.customer.create({
-      data: { name: "Pending Customer", phone: "9000000002", email: "pending@example.com" },
+      data: {
+        name: "Pending Customer",
+        phone: "9000000002",
+        email: "pending@example.com",
+      },
     });
 
     const [submitted, pending] = await Promise.all([
-      request(app).get("/api/dashboard/customers?status=submitted").set("Authorization", `Bearer ${token}`),
-      request(app).get("/api/dashboard/customers?status=pending").set("Authorization", `Bearer ${token}`),
+      request(app)
+        .get("/api/dashboard/customers?status=submitted")
+        .set("Authorization", `Bearer ${token}`),
+      request(app)
+        .get("/api/dashboard/customers?status=pending")
+        .set("Authorization", `Bearer ${token}`),
     ]);
 
-    expect(submitted.body.customers.map((customer) => customer.name)).toEqual(["Submitted Customer"]);
-    expect(pending.body.customers.map((customer) => customer.name)).toEqual(["Pending Customer"]);
+    expect(submitted.body.customers.map((customer) => customer.name)).toEqual([
+      "Submitted Customer",
+    ]);
+    expect(pending.body.customers.map((customer) => customer.name)).toEqual([
+      "Pending Customer",
+    ]);
   });
 
   it("rejects invalid dashboard filters and requires authentication", async () => {

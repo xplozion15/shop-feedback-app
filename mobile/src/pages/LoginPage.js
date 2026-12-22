@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { router } from "expo-router";
 
-import { AuthScreen } from "../components/auth/AuthScreen";
-import { AuthTextInput } from "../components/auth/AuthTextInput";
-import { useAuth } from "../context/AuthContext";
-import { loginSchema } from "../lib/validation/auth";
+import { AuthScreen } from "../../components/auth/AuthScreen";
+import { AuthTextInput } from "../../components/auth/AuthTextInput";
+import { useAuth } from "../../context/AuthContext";
+import { loginSchema } from "../../lib/validation/auth";
 
 export default function LoginPage() {
   const { signIn } = useAuth();

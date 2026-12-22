@@ -1,6 +1,6 @@
-import * as SecureStore from 'expo-secure-store';
+import * as SecureStore from "expo-secure-store";
 
-const TOKEN_KEY = 'shop-feedback-auth-token';
+const TOKEN_KEY = "shop-feedback-auth-token";
 
 export function getStoredToken() {
   return SecureStore.getItemAsync(TOKEN_KEY);

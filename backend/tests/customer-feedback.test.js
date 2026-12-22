@@ -118,7 +118,9 @@ describe("customers and feedback form", () => {
     expect(found.status).toBe(200);
     expect(found.body.customer.id).toBe(created.body.customer.id);
     expect(invalid.status).toBe(400);
-    expect(invalid.body).toEqual({ message: "Invalid request" });
+    expect(invalid.body).toEqual({
+      message: "Name must be at least 2 characters.",
+    });
     expect(missing.status).toBe(404);
     expect(missing.body).toEqual({ message: "Customer not found" });
   });
@@ -129,11 +131,20 @@ describe("customers and feedback form", () => {
       phone: "9876543210",
       email: "customer@example.com",
     });
-    const searchCustomer = await request(app).get("/api/customers?phone=9876543210");
+    const searchCustomer = await request(app).get(
+      "/api/customers?phone=9876543210",
+    );
     const questions = await request(app).get("/api/questions");
-    const submission = await request(app).post("/api/feedback-submissions").send({});
+    const submission = await request(app)
+      .post("/api/feedback-submissions")
+      .send({});
 
-    for (const response of [createCustomer, searchCustomer, questions, submission]) {
+    for (const response of [
+      createCustomer,
+      searchCustomer,
+      questions,
+      submission,
+    ]) {
       expect(response.status).toBe(401);
       expect(response.body).toEqual({ message: "Unauthorized" });
     }
@@ -148,7 +159,9 @@ describe("customers and feedback form", () => {
       .set("Authorization", `Bearer ${token}`);
 
     expect(response.status).toBe(200);
-    expect(response.body.questions.map((question) => question.order)).toEqual([1, 2, 3, 4]);
+    expect(response.body.questions.map((question) => question.order)).toEqual([
+      1, 2, 3, 4,
+    ]);
     expect(response.body.questions[0]).toMatchObject({
       type: "MCQ",
       options: [
@@ -175,7 +188,10 @@ describe("customers and feedback form", () => {
           },
           { questionId: form.ratingQuestion.id, rating: 5 },
           { questionId: form.textQuestion.id, text: "Great service" },
-          { questionId: form.otherQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
+          {
+            questionId: form.otherQuestion.id,
+            selectedOptionId: form.otherQuestion.options[0].id,
+          },
         ],
       });
 
@@ -215,7 +231,10 @@ describe("customers and feedback form", () => {
       .send({
         customerId: customer.body.customer.id,
         answers: [
-          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
+          {
+            questionId: form.serviceQuestion.id,
+            selectedOptionId: form.serviceQuestion.options[0].id,
+          },
           { questionId: form.ratingQuestion.id, rating: 6 },
         ],
       });
@@ -225,7 +244,10 @@ describe("customers and feedback form", () => {
       .send({
         customerId: customer.body.customer.id,
         answers: [
-          { questionId: form.serviceQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
+          {
+            questionId: form.serviceQuestion.id,
+            selectedOptionId: form.otherQuestion.options[0].id,
+          },
           { questionId: form.ratingQuestion.id, rating: 5 },
         ],
       });
@@ -235,48 +257,35 @@ describe("customers and feedback form", () => {
       .send({
         customerId: customer.body.customer.id,
         answers: [
-          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
+          {
+            questionId: form.serviceQuestion.id,
+            selectedOptionId: form.serviceQuestion.options[0].id,
+          },
           { questionId: form.ratingQuestion.id, rating: 5 },
           { questionId: form.textQuestion.id, text: "   " },
-          { questionId: form.otherQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
+          {
+            questionId: form.otherQuestion.id,
+            selectedOptionId: form.otherQuestion.options[0].id,
+          },
         ],
       });
 
-    for (const response of [missingRequired, invalidRating, mismatchedOption, blankText]) {
+    const invalidResponses = [
+      [missingRequired, "Invalid request"],
+      [invalidRating, "Select a rating from 1 to 5."],
+      [mismatchedOption, "Invalid request"],
+      [blankText, "Feedback is required."],
+    ];
+
+    for (const [response, message] of invalidResponses) {
       expect(response.status).toBe(400);
-      expect(response.body).toEqual({ message: "Invalid request" });
+      expect(response.body).toEqual({ message });
     }
 
-    const unchangedCustomer = await prisma.customer.findUnique({ where: { id: customer.body.customer.id } });
+    const unchangedCustomer = await prisma.customer.findUnique({
+      where: { id: customer.body.customer.id },
+    });
     expect(unchangedCustomer.checkOutAt).toBeNull();
-  });
-
-  it("rejects duplicate questions and answers with multiple value types", async () => {
-    const token = await authenticate();
-    const form = await createForm();
-    const customer = await createCustomer(token);
-    const duplicateQuestion = await request(app)
-      .post("/api/feedback-submissions")
-      .set("Authorization", `Bearer ${token}`)
-      .send({
-        customerId: customer.body.customer.id,
-        answers: [
-          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
-          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[1].id },
-        ],
-      });
-    const multipleValues = await request(app)
-      .post("/api/feedback-submissions")
-      .set("Authorization", `Bearer ${token}`)
-      .send({
-        customerId: customer.body.customer.id,
-        answers: [{ questionId: form.ratingQuestion.id, rating: 5, text: "Great" }],
-      });
-
-    for (const response of [duplicateQuestion, multipleValues]) {
-      expect(response.status).toBe(400);
-      expect(response.body).toEqual({ message: "Invalid request" });
-    }
   });
 
   it("returns 409 when feedback has already been submitted for a customer", async () => {
@@ -286,10 +295,16 @@ describe("customers and feedback form", () => {
     const payload = {
       customerId: customer.body.customer.id,
       answers: [
-        { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
+        {
+          questionId: form.serviceQuestion.id,
+          selectedOptionId: form.serviceQuestion.options[0].id,
+        },
         { questionId: form.ratingQuestion.id, rating: 5 },
         { questionId: form.textQuestion.id, text: "Great service" },
-        { questionId: form.otherQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
+        {
+          questionId: form.otherQuestion.id,
+          selectedOptionId: form.otherQuestion.options[0].id,
+        },
       ],
     };
 

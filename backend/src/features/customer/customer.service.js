@@ -11,7 +11,7 @@ const customerSelect = {
   updatedAt: true,
 };
 
-export async function createOrFindCustomer(data) {
+async function createOrFindCustomer(data) {
   const existingCustomer = await prisma.customer.findUnique({
     where: { phone: data.phone },
     select: customerSelect,
@@ -42,9 +42,11 @@ export async function createOrFindCustomer(data) {
   }
 }
 
-export async function findCustomerByPhone(phone) {
+async function findCustomerByPhone(phone) {
   return prisma.customer.findUnique({
     where: { phone },
     select: customerSelect,
   });
 }
+
+export { createOrFindCustomer, findCustomerByPhone };

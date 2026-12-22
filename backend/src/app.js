@@ -5,10 +5,13 @@ import { env } from "./config/env.js";
 import { authRouter } from "./features/auth/auth.routes.js";
 import { customerRouter } from "./features/customer/customer.routes.js";
 import { dashboardRouter } from "./features/dashboard/dashboard.routes.js";
-import { feedbackRouter, questionRouter } from "./features/feedback/feedback.routes.js";
+import {
+  feedbackRouter,
+  questionRouter,
+} from "./features/feedback/feedback.routes.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 
-export const app = express();
+const app = express();
 
 app.use(express.json());
 
@@ -28,3 +31,5 @@ if (process.env.NODE_ENV !== "test") {
     console.log(`Backend listening on port ${env.PORT}`);
   });
 }
+
+export { app };
