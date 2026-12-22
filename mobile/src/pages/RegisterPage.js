@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { AuthScreen } from '../components/auth/AuthScreen';
 import { AuthTextInput } from '../components/auth/AuthTextInput';
@@ -29,19 +29,17 @@ export default function RegisterPage() {
     try { await signUp(result.data); } catch (error) { setServerError(error.message); } finally { setSubmitting(false); }
   }
   return (
-    <ScrollView className="flex-1 bg-white" contentContainerClassName="flex-grow">
-      <AuthScreen title="Create account" subtitle="Create your Shop Feedback App staff account." footerLabel="Already have an account?" footerAction="Sign in" onFooterPress={() => router.replace('/login')}>
+    <AuthScreen title="Create account" subtitle="Create your Shop Feedback App staff account." footerLabel="Already have an account?" footerAction="Sign in" onFooterPress={() => router.replace('/login')}>
         <View className="gap-5">
           <AuthTextInput label="Name" value={values.name} error={errors.name} onChangeText={(value) => updateValue('name', value)} onBlur={() => validateField('name')} autoComplete="name" placeholder="Your name" />
           <AuthTextInput label="Email" value={values.email} error={errors.email} onChangeText={(value) => updateValue('email', value)} onBlur={() => validateField('email')} autoCapitalize="none" autoComplete="email" keyboardType="email-address" placeholder="you@shop.com" />
           <AuthTextInput label="Password" value={values.password} error={errors.password} onChangeText={(value) => updateValue('password', value)} onBlur={() => validateField('password')} autoCapitalize="none" autoComplete="new-password" secureTextEntry placeholder="At least 8 characters" />
           <AuthTextInput label="Confirm password" value={values.confirmPassword} error={errors.confirmPassword} onChangeText={(value) => updateValue('confirmPassword', value)} onBlur={() => validateField('confirmPassword')} autoCapitalize="none" autoComplete="new-password" secureTextEntry placeholder="Re-enter your password" />
           {serverError ? <Text className="text-sm text-red-600">{serverError}</Text> : null}
-          <Pressable className="h-12 items-center justify-center rounded-lg bg-black" style={submitting ? { opacity: 0.6 } : undefined} disabled={submitting} onPress={submit}>
+          <Pressable className="h-12 items-center justify-center rounded-xl bg-sky-600" style={submitting ? { opacity: 0.6 } : undefined} disabled={submitting} onPress={submit}>
             <Text className="text-base font-semibold text-white">{submitting ? 'Creating account…' : 'Create account'}</Text>
           </Pressable>
         </View>
-      </AuthScreen>
-    </ScrollView>
+    </AuthScreen>
   );
 }

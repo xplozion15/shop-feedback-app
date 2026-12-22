@@ -77,7 +77,7 @@ export default function LoginPage() {
           <Text className="text-sm text-red-600">{serverError}</Text>
         ) : null}
         <Pressable
-          className="h-12 items-center justify-center rounded-lg bg-black"
+          className="h-12 items-center justify-center rounded-xl bg-sky-600"
           style={submitting ? { opacity: 0.6 } : undefined}
           disabled={submitting}
           onPress={submit}
