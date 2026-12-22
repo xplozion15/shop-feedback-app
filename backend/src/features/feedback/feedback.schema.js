@@ -30,12 +30,3 @@ export const createFeedbackSchema = z
     }
   });
 
-export function requiredAnswersSchema(requiredQuestionIds) {
-  return z.array(answerSchema).refine(
-    (answers) => {
-      const answeredQuestionIds = new Set(answers.map((answer) => answer.questionId));
-      return requiredQuestionIds.every((questionId) => answeredQuestionIds.has(questionId));
-    },
-    { message: "All required questions must be answered" },
-  );
-}

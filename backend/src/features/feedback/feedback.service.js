@@ -1,5 +1,4 @@
 import { prisma } from "../../../lib/prisma.js";
-import { requiredAnswersSchema } from "./feedback.schema.js";
 
 export async function getQuestions() {
   return prisma.question.findMany({
@@ -8,7 +7,6 @@ export async function getQuestions() {
       text: true,
       type: true,
       order: true,
-      required: true,
       options: {
         select: { id: true, text: true, order: true },
         orderBy: { order: "asc" },
@@ -61,25 +59,13 @@ export async function createFeedbackSubmission({ customerId, answers }) {
       }
 
       const questions = await transaction.question.findMany({
-        where: { id: { in: answers.map((answer) => answer.questionId) } },
         select: {
           id: true,
           type: true,
-          required: true,
           options: { select: { id: true } },
         },
       });
-      const requiredQuestions = await transaction.question.findMany({
-        where: { required: true },
-        select: { id: true },
-      });
-
-      const requiredAnswerValidation = requiredAnswersSchema(requiredQuestions.map((question) => question.id));
-
-      if (
-        !requiredAnswerValidation.safeParse(answers).success ||
-        !submissionIsValid({ questions, answers })
-      ) {
+      if (!submissionIsValid({ questions, answers })) {
         return { type: "invalid" };
       }
 
