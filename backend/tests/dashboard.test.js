@@ -23,21 +23,20 @@ async function authenticate() {
   return response.body.token;
 }
 
-async function createRatedCustomer({ name, phone, rating, submittedAt }) {
+async function createRatedCustomer({ name, phone, rating, checkOutAt }) {
   const customer = await prisma.customer.create({
     data: {
       name,
       phone,
       email: `${phone}@example.com`,
-      checkInAt: new Date(submittedAt.getTime() - 60_000),
-      checkOutAt: submittedAt,
+      checkInAt: new Date(checkOutAt.getTime() - 60_000),
+      checkOutAt,
     },
   });
 
   await prisma.feedbackSubmission.create({
     data: {
       customerId: customer.id,
-      submittedAt,
       answers: {
         create: {
           questionId: ratingQuestionId,
@@ -61,7 +60,6 @@ describe("dashboard", () => {
         text: "Rate your experience",
         type: "RATING",
         order: 1,
-        required: true,
       },
     });
 
@@ -79,19 +77,19 @@ describe("dashboard", () => {
       name: "Five Star",
       phone: "9000000001",
       rating: 5,
-      submittedAt: new Date("2026-01-03T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-03T10:00:00.000Z"),
     });
     await createRatedCustomer({
       name: "Four Star",
       phone: "9000000002",
       rating: 4,
-      submittedAt: new Date("2026-01-02T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-02T10:00:00.000Z"),
     });
     await createRatedCustomer({
       name: "Five Star Again",
       phone: "9000000003",
       rating: 5,
-      submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-01T10:00:00.000Z"),
     });
     await prisma.customer.create({
       data: {
@@ -121,19 +119,19 @@ describe("dashboard", () => {
       name: "Older Five Star",
       phone: "9000000001",
       rating: 5,
-      submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-01T10:00:00.000Z"),
     });
     await createRatedCustomer({
       name: "Newer Five Star",
       phone: "9000000002",
       rating: 5,
-      submittedAt: new Date("2026-01-03T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-03T10:00:00.000Z"),
     });
     await createRatedCustomer({
       name: "Four Star",
       phone: "9000000003",
       rating: 4,
-      submittedAt: new Date("2026-01-02T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-02T10:00:00.000Z"),
     });
 
     const response = await request(app)
@@ -148,7 +146,6 @@ describe("dashboard", () => {
         rating: 5,
         checkInAt: expect.any(String),
         checkOutAt: expect.any(String),
-        submittedAt: "2026-01-03T10:00:00.000Z",
       }),
     ]);
   });
@@ -159,13 +156,13 @@ describe("dashboard", () => {
       name: "Older Five Star",
       phone: "9000000001",
       rating: 5,
-      submittedAt: new Date("2026-01-01T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-01T10:00:00.000Z"),
     });
     await createRatedCustomer({
       name: "Newer Five Star",
       phone: "9000000002",
       rating: 5,
-      submittedAt: new Date("2026-01-03T10:00:00.000Z"),
+      checkOutAt: new Date("2026-01-03T10:00:00.000Z"),
     });
 
     const response = await request(app)
@@ -177,6 +174,27 @@ describe("dashboard", () => {
       "Older Five Star",
       "Newer Five Star",
     ]);
+  });
+
+  it("filters submitted and pending customers by checkout state", async () => {
+    const token = await authenticate();
+    await createRatedCustomer({
+      name: "Submitted Customer",
+      phone: "9000000001",
+      rating: 5,
+      checkOutAt: new Date("2026-01-03T10:00:00.000Z"),
+    });
+    await prisma.customer.create({
+      data: { name: "Pending Customer", phone: "9000000002", email: "pending@example.com" },
+    });
+
+    const [submitted, pending] = await Promise.all([
+      request(app).get("/api/dashboard/customers?status=submitted").set("Authorization", `Bearer ${token}`),
+      request(app).get("/api/dashboard/customers?status=pending").set("Authorization", `Bearer ${token}`),
+    ]);
+
+    expect(submitted.body.customers.map((customer) => customer.name)).toEqual(["Submitted Customer"]);
+    expect(pending.body.customers.map((customer) => customer.name)).toEqual(["Pending Customer"]);
   });
 
   it("rejects invalid dashboard filters and requires authentication", async () => {

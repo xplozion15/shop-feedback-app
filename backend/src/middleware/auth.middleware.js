@@ -18,7 +18,11 @@ export function authMiddleware(req, res, next) {
   try {
     const payload = jwt.verify(token, env.JWT_SECRET);
 
-    if (typeof payload !== "object" || !payload || typeof payload.employeeId !== "string") {
+    if (
+      typeof payload !== "object" ||
+      !payload ||
+      typeof payload.employeeId !== "string"
+    ) {
       return res.status(401).json({ message: "Unauthorized" });
     }
 

@@ -29,7 +29,6 @@ async function createForm() {
       text: "How was our service?",
       type: "MCQ",
       order: 1,
-      required: true,
       options: {
         create: [
           { text: "Good", order: 1 },
@@ -45,7 +44,6 @@ async function createForm() {
       text: "Rate your experience",
       type: "RATING",
       order: 2,
-      required: true,
     },
   });
 
@@ -54,7 +52,6 @@ async function createForm() {
       text: "Anything else?",
       type: "TEXT",
       order: 3,
-      required: false,
     },
   });
 
@@ -63,7 +60,6 @@ async function createForm() {
       text: "Would you return?",
       type: "MCQ",
       order: 4,
-      required: false,
       options: { create: [{ text: "Yes", order: 1 }] },
     },
     include: { options: true },
@@ -115,21 +111,32 @@ describe("customers and feedback form", () => {
       .post("/api/customers")
       .set("Authorization", `Bearer ${token}`)
       .send({ name: "", phone: "", email: "not-an-email" });
+    const missing = await request(app)
+      .get("/api/customers?phone=9000000000")
+      .set("Authorization", `Bearer ${token}`);
 
     expect(found.status).toBe(200);
     expect(found.body.customer.id).toBe(created.body.customer.id);
     expect(invalid.status).toBe(400);
     expect(invalid.body).toEqual({ message: "Invalid request" });
+    expect(missing.status).toBe(404);
+    expect(missing.body).toEqual({ message: "Customer not found" });
   });
 
-  it("requires authentication for customer operations", async () => {
-    const response = await request(app).post("/api/customers").send({
+  it("requires authentication for customer and feedback operations", async () => {
+    const createCustomer = await request(app).post("/api/customers").send({
       name: "Customer One",
       phone: "9876543210",
       email: "customer@example.com",
     });
+    const searchCustomer = await request(app).get("/api/customers?phone=9876543210");
+    const questions = await request(app).get("/api/questions");
+    const submission = await request(app).post("/api/feedback-submissions").send({});
 
-    expect(response.status).toBe(401);
+    for (const response of [createCustomer, searchCustomer, questions, submission]) {
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({ message: "Unauthorized" });
+    }
   });
 
   it("returns fixed questions with their MCQ options in display order", async () => {
@@ -151,7 +158,7 @@ describe("customers and feedback form", () => {
     });
   });
 
-  it("submits all required answers atomically and checks the customer out", async () => {
+  it("submits every question answer atomically and checks the customer out", async () => {
     const token = await authenticate();
     const form = await createForm();
     const customer = await createCustomer(token);
@@ -168,6 +175,7 @@ describe("customers and feedback form", () => {
           },
           { questionId: form.ratingQuestion.id, rating: 5 },
           { questionId: form.textQuestion.id, text: "Great service" },
+          { questionId: form.otherQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
         ],
       });
 
@@ -185,11 +193,11 @@ describe("customers and feedback form", () => {
       prisma.customer.findUnique({ where: { id: customer.body.customer.id } }),
     ]);
 
-    expect(savedSubmission.answers).toHaveLength(3);
+    expect(savedSubmission.answers).toHaveLength(4);
     expect(checkedOutCustomer.checkOutAt).not.toBeNull();
   });
 
-  it("rejects omitted required answers, invalid ratings, and options from another question", async () => {
+  it("rejects incomplete answers, invalid ratings, blank text, and options from another question", async () => {
     const token = await authenticate();
     const form = await createForm();
     const customer = await createCustomer(token);
@@ -221,8 +229,51 @@ describe("customers and feedback form", () => {
           { questionId: form.ratingQuestion.id, rating: 5 },
         ],
       });
+    const blankText = await request(app)
+      .post("/api/feedback-submissions")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        customerId: customer.body.customer.id,
+        answers: [
+          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
+          { questionId: form.ratingQuestion.id, rating: 5 },
+          { questionId: form.textQuestion.id, text: "   " },
+          { questionId: form.otherQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
+        ],
+      });
 
-    for (const response of [missingRequired, invalidRating, mismatchedOption]) {
+    for (const response of [missingRequired, invalidRating, mismatchedOption, blankText]) {
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({ message: "Invalid request" });
+    }
+
+    const unchangedCustomer = await prisma.customer.findUnique({ where: { id: customer.body.customer.id } });
+    expect(unchangedCustomer.checkOutAt).toBeNull();
+  });
+
+  it("rejects duplicate questions and answers with multiple value types", async () => {
+    const token = await authenticate();
+    const form = await createForm();
+    const customer = await createCustomer(token);
+    const duplicateQuestion = await request(app)
+      .post("/api/feedback-submissions")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        customerId: customer.body.customer.id,
+        answers: [
+          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
+          { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[1].id },
+        ],
+      });
+    const multipleValues = await request(app)
+      .post("/api/feedback-submissions")
+      .set("Authorization", `Bearer ${token}`)
+      .send({
+        customerId: customer.body.customer.id,
+        answers: [{ questionId: form.ratingQuestion.id, rating: 5, text: "Great" }],
+      });
+
+    for (const response of [duplicateQuestion, multipleValues]) {
       expect(response.status).toBe(400);
       expect(response.body).toEqual({ message: "Invalid request" });
     }
@@ -237,6 +288,8 @@ describe("customers and feedback form", () => {
       answers: [
         { questionId: form.serviceQuestion.id, selectedOptionId: form.serviceQuestion.options[0].id },
         { questionId: form.ratingQuestion.id, rating: 5 },
+        { questionId: form.textQuestion.id, text: "Great service" },
+        { questionId: form.otherQuestion.id, selectedOptionId: form.otherQuestion.options[0].id },
       ],
     };
 

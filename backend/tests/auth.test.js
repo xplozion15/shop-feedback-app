@@ -110,6 +110,21 @@ describe("authentication", () => {
       expect(response.body.employee.passwordHash).toBeUndefined();
     });
 
+    it("returns a token that authenticates the employee", async () => {
+      const employee = await createEmployee();
+      const login = await request(app).post("/api/auth/login").send({
+        email: employee.email,
+        password: "password1",
+      });
+      const profile = await request(app)
+        .get("/api/auth/me")
+        .set("Authorization", `Bearer ${login.body.token}`);
+
+      expect(login.status).toBe(200);
+      expect(profile.status).toBe(200);
+      expect(profile.body.employee).toMatchObject({ id: employee.id, email: employee.email });
+    });
+
     it("returns the same generic 401 response for an incorrect password or unknown email", async () => {
       await createEmployee();
 

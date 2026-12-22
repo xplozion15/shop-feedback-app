@@ -7,9 +7,11 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest(path, { method = 'GET', body, token } = {}) {
+export async function apiRequest(path, { method = "GET", body, token } = {}) {
   if (!apiUrl) {
-    throw new ApiError('API URL is not configured. Set EXPO_PUBLIC_API_URL in .env.');
+    throw new ApiError(
+      "API URL is not configured. Set EXPO_PUBLIC_API_URL in .env.",
+    );
   }
 
   let response;
@@ -18,20 +20,23 @@ export async function apiRequest(path, { method = 'GET', body, token } = {}) {
     response = await fetch(`${apiUrl}${path}`, {
       method,
       headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
+        Accept: "application/json",
+        "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
   } catch {
-    throw new ApiError('Something went wrong. Please try again.');
+    throw new ApiError("Something went wrong. Please try again.");
   }
 
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new ApiError(data.message || 'Something went wrong. Please try again.', response.status);
+    throw new ApiError(
+      data.message || "Something went wrong. Please try again.",
+      response.status,
+    );
   }
 
   return data;

@@ -6,19 +6,20 @@ const ratingAnswerFilter = {
 };
 
 export async function getDashboardSummary() {
-  const [totalCustomers, completedFeedback, ratingAggregate, ratingGroups] = await prisma.$transaction([
-    prisma.customer.count(),
-    prisma.feedbackSubmission.count(),
-    prisma.answer.aggregate({
-      where: ratingAnswerFilter,
-      _avg: { rating: true },
-    }),
-    prisma.answer.groupBy({
-      by: ["rating"],
-      where: ratingAnswerFilter,
-      _count: { _all: true },
-    }),
-  ]);
+  const [totalCustomers, completedFeedback, ratingAggregate, ratingGroups] =
+    await prisma.$transaction([
+      prisma.customer.count(),
+      prisma.feedbackSubmission.count(),
+      prisma.answer.aggregate({
+        where: ratingAnswerFilter,
+        _avg: { rating: true },
+      }),
+      prisma.answer.groupBy({
+        by: ["rating"],
+        where: ratingAnswerFilter,
+        _count: { _all: true },
+      }),
+    ]);
 
   const ratingCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
 
@@ -38,14 +39,21 @@ export async function getDashboardSummary() {
 }
 
 export async function getRatedCustomers({ rating, status, sort, page, limit }) {
-  const answerFilter = { question: { is: { type: "RATING" } }, ...(rating ? { rating } : {}) };
+  const answerFilter = {
+    question: { is: { type: "RATING" } },
+    ...(rating ? { rating } : {}),
+  };
   const where = {
-    ...(status === "submitted" ? { checkOutAt: { not: null } } : status === "pending" ? { checkOutAt: null } : {}),
+    ...(status === "submitted"
+      ? { checkOutAt: { not: null } }
+      : status === "pending"
+        ? { checkOutAt: null }
+        : {}),
     ...(rating ? { submission: { is: { answers: { some: answerFilter } } } } : {}),
   };
   const orderDirection = sort === "newest" ? "desc" : "asc";
 
-  const [total, submissions] = await prisma.$transaction([
+  const [total, customers] = await prisma.$transaction([
     prisma.customer.count({ where }),
     prisma.customer.findMany({
       where,
@@ -72,9 +80,9 @@ export async function getRatedCustomers({ rating, status, sort, page, limit }) {
   ]);
 
   return {
-    customers: submissions.map((submission) => ({
-      ...submission,
-      rating: submission.submission?.answers[0]?.rating ?? null,
+    customers: customers.map((customer) => ({
+      ...customer,
+      rating: customer.submission?.answers[0]?.rating ?? null,
       submission: undefined,
     })),
     pagination: {
