@@ -22,7 +22,7 @@ function RootNavigator() {
           <Stack.Screen name="register" />
         </Stack.Protected>
         <Stack.Protected guard={isAuthenticated}>
-          <Stack.Screen name="index" />
+          <Stack.Screen name="(tabs)" />
         </Stack.Protected>
       </Stack>
     </>
